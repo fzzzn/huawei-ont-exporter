@@ -1,0 +1,65 @@
+groups:
+  - name: huawei_ont
+    rules:
+      - alert: HuaweiOntDown
+        expr: huawei_ont_up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Huawei ONT scrape failed ({{ $labels.instance }})"
+          description: "SSH scrapes against {{ $labels.instance }} have been failing for 5 minutes."
+
+      - alert: HuaweiOntOpticRxPowerLow
+        expr: huawei_ont_optic_rx_power_dbm < -27
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low ONT optical RX power ({{ $labels.instance }})"
+          description: "Optical RX power on {{ $labels.instance }} is {{ printf \"%.2f\" $value }} dBm."
+
+      - alert: HuaweiOntOpticRxPowerCritical
+        expr: huawei_ont_optic_rx_power_dbm < -29
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical ONT optical RX power ({{ $labels.instance }})"
+          description: "Optical RX power on {{ $labels.instance }} dropped to {{ printf \"%.2f\" $value }} dBm."
+
+      - alert: HuaweiOntOpticHighTemp
+        expr: huawei_ont_optic_temperature_celsius > 70
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High ONT optical temperature ({{ $labels.instance }})"
+          description: "Optical module temperature on {{ $labels.instance }} is {{ printf \"%.1f\" $value }} C."
+
+      - alert: HuaweiOntBoardHighTemp
+        expr: huawei_ont_board_temperature_celsius > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High ONT board temperature ({{ $labels.instance }} / {{ $labels.sensor }})"
+          description: "Sensor {{ $labels.sensor }} on {{ $labels.instance }} is {{ printf \"%.1f\" $value }} C."
+
+      - alert: HuaweiOntHighCpu
+        expr: huawei_ont_cpu_usage_percent > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High ONT CPU usage ({{ $labels.instance }})"
+          description: "CPU usage on {{ $labels.instance }} has exceeded 90% (currently {{ printf \"%.1f\" $value }}%)."
+
+      - alert: HuaweiOntHighMemory
+        expr: huawei_ont_memory_usage_percent > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High ONT memory usage ({{ $labels.instance }})"
+          description: "Memory usage on {{ $labels.instance }} has exceeded 90% (currently {{ printf \"%.1f\" $value }}%)."

@@ -13,6 +13,8 @@ After logging in, it switches to superuser mode (`su` -> `SU_WAP>`) and runs:
 - `display memory info`
 - `display board-temperatures`
 
+If a scrape fails, `huawei_ont_up` is set to `0` and data gauges are cleared to `NaN` so stale readings are not served during outages.
+
 ## Configuration
 
 | Variable | Default | Description |
@@ -22,6 +24,8 @@ After logging in, it switches to superuser mode (`su` -> `SU_WAP>`) and runs:
 | `ONT_PASS` | `ROOT_ONT_PASSWORD` | SSH password |
 | `POLL_INTERVAL` | `60` | Scrape interval in seconds |
 | `EXPORTER_PORT` | `9105` | HTTP port for the Prometheus `/metrics` endpoint |
+| `SSH_TIMEOUT` | `15` | Timeout in seconds for SSH login and CLI commands |
+| `LOG_LEVEL` | `INFO` | Python logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 
 ## Quick start with Docker Compose
 
@@ -37,15 +41,17 @@ After logging in, it switches to superuser mode (`su` -> `SU_WAP>`) and runs:
    docker compose up -d --build
    ```
 
+   By default, [compose.yaml](compose.yaml) binds `127.0.0.1:9105:9105` and runs the container non-root (`UID 10001`) with a read-only root filesystem.
+
 3. Check exported metrics:
 
    ```bash
-   curl http://localhost:9105/metrics
+   curl http://127.0.0.1:9105/metrics
    ```
 
 ## Using the GHCR image
 
-Once pushed to GitHub, `.github/workflows/docker-publish.yml` builds multi-architecture images (`linux/amd64` and `linux/arm64`) and pushes them to `ghcr.io/fzzzn/huawei-ont-exporter` on pushes to `main` and `v*` tags.
+Once pushed to GitHub, [.github/workflows/docker-publish.yml](.github/workflows/docker-publish.yml) runs unit tests, smoke-tests the container, and pushes multi-architecture images (`linux/amd64` and `linux/arm64`) to `ghcr.io/fzzzn/huawei-ont-exporter` on pushes to `main` and `v*` tags.
 
 Run directly with Docker:
 
@@ -53,12 +59,16 @@ Run directly with Docker:
 docker run -d \
   --name ont-exporter \
   --restart unless-stopped \
-  -p 9105:9105 \
+  --read-only \
+  --tmpfs /tmp:size=16m,nosuid,nodev \
+  --cap-drop ALL \
+  --security-opt no-new-privileges:true \
+  -p 127.0.0.1:9105:9105 \
   --env-file .env \
   ghcr.io/fzzzn/huawei-ont-exporter:latest
 ```
 
-## Running locally without Docker
+## Running locally and testing
 
 Requires Python 3 and an OpenSSH client (`ssh` in `PATH`):
 
@@ -68,24 +78,35 @@ export ONT_HOST=192.168.100.1 ONT_USER=root ONT_PASS=your_password
 python3 ont_exporter.py
 ```
 
-## Prometheus scrape configuration
+Run unit tests:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## Prometheus and Grafana
+
+Scrape configuration:
 
 ```yaml
 scrape_configs:
   - job_name: huawei-ont
     static_configs:
-      - targets: ["localhost:9105"]
+      - targets: ["127.0.0.1:9105"]
 ```
 
-## Grafana dashboard
+Alert rules are provided in [prometheus/alerts.yml](prometheus/alerts.yml).
 
-Import [grafana/huawei-ont-dashboard.json](grafana/huawei-ont-dashboard.json) in Grafana (**Dashboards -> New -> Import -> Upload dashboard JSON file**) and select your Prometheus data source.
+For Grafana, import [grafana/huawei-ont-dashboard.json](grafana/huawei-ont-dashboard.json) (**Dashboards -> New -> Import -> Upload dashboard JSON file**) and select your Prometheus data source.
 
 ## Exported metrics
 
 | Metric | Type | Labels | Description |
 | --- | --- | --- | --- |
 | `huawei_ont_up` | Gauge | | `1` if last SSH scrape succeeded, `0` otherwise |
+| `huawei_ont_scrape_duration_seconds` | Gauge | | Duration of the last ONT SSH scrape in seconds |
+| `huawei_ont_last_scrape_timestamp_seconds` | Gauge | | Unix timestamp of the last successful ONT scrape |
+| `huawei_ont_scrapes_total` | Counter | `result` | Total number of ONT scrape attempts (`success` or `error`) |
 | `huawei_ont_optic_rx_power_dbm` | Gauge | | Optical RX power in dBm |
 | `huawei_ont_optic_tx_power_dbm` | Gauge | | Optical TX power in dBm |
 | `huawei_ont_optic_temperature_celsius` | Gauge | | Optical module temperature in C |
