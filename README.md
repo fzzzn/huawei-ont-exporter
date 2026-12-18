@@ -15,6 +15,12 @@ After logging in, it switches to superuser mode (`su` -> `SU_WAP>`) and runs:
 
 If a scrape fails, `huawei_ont_up` is set to `0` and data gauges are cleared to `NaN` so stale readings are not served during outages.
 
+## ONT prerequisites
+
+SSH password access (`ssh authentication-type mode 0`) must be enabled on the ONT, and any interactive Telnet/SSH session must be closed (`quit`) since Huawei ONTs only allow one CLI session at a time.
+
+See [docs/ont-ssh-setup.md](docs/ont-ssh-setup.md) for step-by-step instructions on Telnet access, default credentials, permitting SSH in the Web UI, changing the default `root` password, and testing SSH manually.
+
 ## Configuration
 
 | Variable | Default | Description |
