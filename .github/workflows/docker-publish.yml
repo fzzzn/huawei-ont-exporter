@@ -97,7 +97,8 @@ jobs:
           docker exec "$cid" ssh -V
 
           for _ in $(seq 1 20); do
-            if curl -sf http://127.0.0.1:9105/metrics | grep -q "huawei_ont_up"; then
+            if curl -sf http://127.0.0.1:9105/healthz | grep -q '"ok"' \
+              && curl -sf http://127.0.0.1:9105/metrics | grep -q "huawei_ont_up"; then
               exit 0
             fi
             sleep 0.5

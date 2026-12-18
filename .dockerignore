@@ -7,6 +7,7 @@ docs
 grafana
 prometheus
 tests
+LICENSE
 README.md
 compose.yaml
 __pycache__
