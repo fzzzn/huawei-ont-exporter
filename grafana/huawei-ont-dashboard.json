@@ -720,7 +720,7 @@
               "mode": "off"
             }
           },
-          "decimals": 0,
+          "decimals": 3,
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
