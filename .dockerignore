@@ -3,6 +3,7 @@
 .gitignore
 .env
 .env.*
+grafana
 README.md
 compose.yaml
 __pycache__

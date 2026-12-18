@@ -77,6 +77,10 @@ scrape_configs:
       - targets: ["localhost:9105"]
 ```
 
+## Grafana dashboard
+
+Import [grafana/huawei-ont-dashboard.json](grafana/huawei-ont-dashboard.json) in Grafana (**Dashboards -> New -> Import -> Upload dashboard JSON file**) and select your Prometheus data source.
+
 ## Exported metrics
 
 | Metric | Type | Labels | Description |
