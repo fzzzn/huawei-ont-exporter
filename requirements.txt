@@ -1,2 +1,2 @@
-prometheus-client==0.21.1
+prometheus-client==0.26.0
 pexpect==4.9.0
