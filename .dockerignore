@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.env
+.env.*
+README.md
+compose.yaml
+__pycache__
+*.py[cod]
+.venv
+venv
+ont

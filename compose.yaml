@@ -1,0 +1,9 @@
+services:
+  ont-exporter:
+    build: .
+    container_name: ont-exporter
+    restart: unless-stopped
+    ports:
+      - "9105:9105"
+    env_file:
+      - .env
