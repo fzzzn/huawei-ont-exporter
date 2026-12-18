@@ -7,8 +7,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Huawei ONT scrape failed ({{ $labels.instance }})"
-          description: "SSH scrapes against {{ $labels.instance }} have been failing for 5 minutes."
+          summary: "Huawei ONT scrape failed ({{ $labels.ont }})"
+          description: "SSH scrapes against {{ $labels.ont }} ({{ $labels.instance }}) have been failing for 5 minutes."
 
       - alert: HuaweiOntOpticRxPowerLow
         expr: huawei_ont_optic_rx_power_dbm < -27
@@ -16,8 +16,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Low ONT optical RX power ({{ $labels.instance }})"
-          description: "Optical RX power on {{ $labels.instance }} is {{ printf \"%.2f\" $value }} dBm."
+          summary: "Low ONT optical RX power ({{ $labels.ont }})"
+          description: "Optical RX power on {{ $labels.ont }} is {{ printf \"%.2f\" $value }} dBm."
 
       - alert: HuaweiOntOpticRxPowerCritical
         expr: huawei_ont_optic_rx_power_dbm < -29
@@ -25,8 +25,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Critical ONT optical RX power ({{ $labels.instance }})"
-          description: "Optical RX power on {{ $labels.instance }} dropped to {{ printf \"%.2f\" $value }} dBm."
+          summary: "Critical ONT optical RX power ({{ $labels.ont }})"
+          description: "Optical RX power on {{ $labels.ont }} dropped to {{ printf \"%.2f\" $value }} dBm."
 
       - alert: HuaweiOntOpticHighTemp
         expr: huawei_ont_optic_temperature_celsius > 70
@@ -34,8 +34,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "High ONT optical temperature ({{ $labels.instance }})"
-          description: "Optical module temperature on {{ $labels.instance }} is {{ printf \"%.1f\" $value }} C."
+          summary: "High ONT optical temperature ({{ $labels.ont }})"
+          description: "Optical module temperature on {{ $labels.ont }} is {{ printf \"%.1f\" $value }} C."
 
       - alert: HuaweiOntBoardHighTemp
         expr: huawei_ont_board_temperature_celsius > 80
@@ -43,8 +43,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "High ONT board temperature ({{ $labels.instance }} / {{ $labels.sensor }})"
-          description: "Sensor {{ $labels.sensor }} on {{ $labels.instance }} is {{ printf \"%.1f\" $value }} C."
+          summary: "High ONT board temperature ({{ $labels.ont }} / {{ $labels.sensor }})"
+          description: "Sensor {{ $labels.sensor }} on {{ $labels.ont }} is {{ printf \"%.1f\" $value }} C."
 
       - alert: HuaweiOntHighCpu
         expr: huawei_ont_cpu_usage_percent > 90
@@ -52,8 +52,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "High ONT CPU usage ({{ $labels.instance }})"
-          description: "CPU usage on {{ $labels.instance }} has exceeded 90% (currently {{ printf \"%.1f\" $value }}%)."
+          summary: "High ONT CPU usage ({{ $labels.ont }})"
+          description: "CPU usage on {{ $labels.ont }} has exceeded 90% (currently {{ printf \"%.1f\" $value }}%)."
 
       - alert: HuaweiOntHighMemory
         expr: huawei_ont_memory_usage_percent > 90
@@ -61,5 +61,59 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "High ONT memory usage ({{ $labels.instance }})"
-          description: "Memory usage on {{ $labels.instance }} has exceeded 90% (currently {{ printf \"%.1f\" $value }}%)."
+          summary: "High ONT memory usage ({{ $labels.ont }})"
+          description: "Memory usage on {{ $labels.ont }} has exceeded 90% (currently {{ printf \"%.1f\" $value }}%)."
+
+      - alert: HuaweiOntTelnetEnabled
+        expr: huawei_ont_service_enabled{service=~"telnet_.*"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Telnet enabled on Huawei ONT ({{ $labels.ont }} / {{ $labels.service }})"
+          description: "Service {{ $labels.service }} is enabled on {{ $labels.ont }}."
+
+      - alert: HuaweiOntWanAdminEnabled
+        expr: huawei_ont_service_enabled{service=~".*_wan"} == 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "WAN management enabled on Huawei ONT ({{ $labels.ont }} / {{ $labels.service }})"
+          description: "WAN-facing admin service {{ $labels.service }} is enabled on {{ $labels.ont }}."
+
+      - alert: HuaweiOntOnuOffline
+        expr: huawei_ont_onu_online == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Huawei ONT GPON link not in O5 state ({{ $labels.ont }})"
+          description: "ONU registration status on {{ $labels.ont }} is not O5."
+
+      - alert: HuaweiOntPonBipErrors
+        expr: increase(huawei_ont_pon_errors{type="bip"}[15m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPON BIP errors detected ({{ $labels.ont }})"
+          description: "{{ printf \"%.0f\" $value }} GPON BIP errors recorded on {{ $labels.ont }} in the last 15m."
+
+      - alert: HuaweiOntRebooted
+        expr: huawei_ont_uptime_seconds < 300
+        for: 0m
+        labels:
+          severity: info
+        annotations:
+          summary: "Huawei ONT recently rebooted ({{ $labels.ont }})"
+          description: "Uptime on {{ $labels.ont }} is {{ printf \"%.0f\" $value }}s."
+
+      - alert: HuaweiOntWifiEnabled
+        expr: huawei_ont_wifi_radio_enabled == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Wi-Fi radio enabled on Huawei ONT ({{ $labels.ont }} / {{ $labels.band }})"
+          description: "{{ $labels.band }} Wi-Fi radio is enabled on {{ $labels.ont }}."
