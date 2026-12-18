@@ -296,37 +296,37 @@ class TestParsers(unittest.TestCase):
         """
         ont_exporter.parse_pon_statistics(ONT, output)
         self.assertEqual(
-            sample_value("huawei_ont_pon_bytes", {"ont": ONT, "direction": "rx"}),
+            sample_value("huawei_ont_pon_bytes_total", {"ont": ONT, "direction": "rx"}),
             1703218730.0,
         )
         self.assertEqual(
-            sample_value("huawei_ont_pon_bytes", {"ont": ONT, "direction": "tx"}),
+            sample_value("huawei_ont_pon_bytes_total", {"ont": ONT, "direction": "tx"}),
             3965237800.0,
         )
         self.assertEqual(
             sample_value(
-                "huawei_ont_pon_packets",
+                "huawei_ont_pon_packets_total",
                 {"ont": ONT, "direction": "rx", "type": "total"},
             ),
             75723571.0,
         )
         self.assertEqual(
             sample_value(
-                "huawei_ont_pon_packets",
+                "huawei_ont_pon_packets_total",
                 {"ont": ONT, "direction": "tx", "type": "unicast"},
             ),
             28628065.0,
         )
         self.assertEqual(
-            sample_value("huawei_ont_pon_errors", {"ont": ONT, "type": "bip"}),
+            sample_value("huawei_ont_pon_errors_total", {"ont": ONT, "type": "bip"}),
             3.0,
         )
         self.assertEqual(
-            sample_value("huawei_ont_pon_errors", {"ont": ONT, "type": "ploam_wrong"}),
+            sample_value("huawei_ont_pon_errors_total", {"ont": ONT, "type": "ploam_wrong"}),
             1.0,
         )
         self.assertIsNone(
-            sample_value("huawei_ont_pon_errors", {"ont": ONT, "type": "oversize"})
+            sample_value("huawei_ont_pon_errors_total", {"ont": ONT, "type": "oversize"})
         )
 
     def test_parse_device_info_uptime_and_subday(self):
@@ -393,21 +393,21 @@ class TestParsers(unittest.TestCase):
         ont_exporter.collect_lan_port_stats(ONT, ports, outputs)
         self.assertEqual(
             sample_value(
-                "huawei_ont_lan_port_packets",
+                "huawei_ont_lan_port_packets_total",
                 {"ont": ONT, "port": "lan1", "direction": "rx", "type": "unicast"},
             ),
             28650143.0,
         )
         self.assertEqual(
             sample_value(
-                "huawei_ont_lan_port_packets",
+                "huawei_ont_lan_port_packets_total",
                 {"ont": ONT, "port": "lan1", "direction": "tx", "type": "unicast"},
             ),
             45370517.0,
         )
         self.assertEqual(
             sample_value(
-                "huawei_ont_lan_port_dropped_packets",
+                "huawei_ont_lan_port_dropped_packets_total",
                 {"ont": ONT, "port": "lan1"},
             ),
             2.0,
@@ -595,13 +595,13 @@ class TestSshAndHttp(unittest.TestCase):
         self.assertEqual(sample_value("huawei_ont_ssh_auth_mode", {"ont": ONT}), 0.0)
         self.assertEqual(sample_value("huawei_ont_onu_online", {"ont": ONT}), 1.0)
         self.assertEqual(
-            sample_value("huawei_ont_pon_bytes", {"ont": ONT, "direction": "rx"}),
+            sample_value("huawei_ont_pon_bytes_total", {"ont": ONT, "direction": "rx"}),
             1000.0,
         )
         self.assertEqual(sample_value("huawei_ont_uptime_seconds", {"ont": ONT}), 90000.0)
         self.assertEqual(
             sample_value(
-                "huawei_ont_lan_port_packets",
+                "huawei_ont_lan_port_packets_total",
                 {"ont": ONT, "port": "lan1", "direction": "rx", "type": "unicast"},
             ),
             77.0,
@@ -669,6 +669,8 @@ class TestSshAndHttp(unittest.TestCase):
                 .decode()
             )
             self.assertIn("huawei_ont_up", metrics_body)
+            self.assertIn("# TYPE huawei_ont_pon_bytes_total counter", metrics_body)
+            self.assertIn("# TYPE huawei_ont_lan_port_packets_total counter", metrics_body)
         finally:
             server.shutdown()
             server.server_close()

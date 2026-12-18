@@ -2049,7 +2049,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "rate(huawei_ont_pon_bytes{instance=\"$instance\",ont=\"$ont\"}[5m]) * 8",
+          "expr": "rate(huawei_ont_pon_bytes_total{instance=\"$instance\",ont=\"$ont\"}[5m]) * 8",
           "legendFormat": "{{direction}}",
           "range": true,
           "refId": "A"
@@ -2146,7 +2146,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "rate(huawei_ont_pon_packets{instance=\"$instance\",ont=\"$ont\"}[5m])",
+          "expr": "rate(huawei_ont_pon_packets_total{instance=\"$instance\",ont=\"$ont\"}[5m])",
           "legendFormat": "{{direction}} {{type}}",
           "range": true,
           "refId": "A"
@@ -2241,7 +2241,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "increase(huawei_ont_pon_errors{instance=\"$instance\",ont=\"$ont\"}[5m])",
+          "expr": "increase(huawei_ont_pon_errors_total{instance=\"$instance\",ont=\"$ont\"}[5m])",
           "legendFormat": "{{type}}",
           "range": true,
           "refId": "A"
@@ -2351,7 +2351,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "rate(huawei_ont_lan_port_packets{instance=\"$instance\",ont=\"$ont\"}[5m])",
+          "expr": "rate(huawei_ont_lan_port_packets_total{instance=\"$instance\",ont=\"$ont\"}[5m])",
           "legendFormat": "{{port}} {{direction}} {{type}}",
           "range": true,
           "refId": "A"
@@ -2446,7 +2446,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "increase(huawei_ont_lan_port_dropped_packets{instance=\"$instance\",ont=\"$ont\"}[5m])",
+          "expr": "increase(huawei_ont_lan_port_dropped_packets_total{instance=\"$instance\",ont=\"$ont\"}[5m])",
           "legendFormat": "{{port}}",
           "range": true,
           "refId": "A"

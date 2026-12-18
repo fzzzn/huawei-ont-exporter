@@ -9,7 +9,8 @@ import time
 from http.server import ThreadingHTTPServer
 
 import pexpect
-from prometheus_client import Counter, Gauge, MetricsHandler
+from prometheus_client import REGISTRY, Counter, Gauge, MetricsHandler
+from prometheus_client.core import CounterMetricFamily
 
 
 def _env_bool(name: str, default: bool = True) -> bool:
@@ -152,21 +153,6 @@ g_onu_info = Gauge(
     "ONT GPON registration details (value 1)",
     ["ont", "onuid", "reg_status", "xpon_module"],
 )
-g_pon_bytes = Gauge(
-    "huawei_ont_pon_bytes",
-    "GPON cumulative octets counter",
-    ["ont", "direction"],
-)
-g_pon_packets = Gauge(
-    "huawei_ont_pon_packets",
-    "GPON cumulative packets counter",
-    ["ont", "direction", "type"],
-)
-g_pon_errors = Gauge(
-    "huawei_ont_pon_errors",
-    "GPON cumulative error and drop counters",
-    ["ont", "type"],
-)
 
 # Device uptime & hardware model metadata
 g_uptime = Gauge("huawei_ont_uptime_seconds", "ONT uptime in seconds", ["ont"])
@@ -176,22 +162,82 @@ g_device_info = Gauge(
     ["ont", "manufacturer", "model"],
 )
 
-# LAN port mode & packet counters
+# LAN port mode metadata
 g_lan_port_info = Gauge(
     "huawei_ont_lan_port_info",
     "LAN port work mode metadata (value 1)",
     ["ont", "port", "mode"],
 )
-g_lan_packets = Gauge(
-    "huawei_ont_lan_port_packets",
-    "LAN port cumulative packet counters",
-    ["ont", "port", "direction", "type"],
-)
-g_lan_dropped = Gauge(
-    "huawei_ont_lan_port_dropped_packets",
-    "LAN port cumulative dropped packets",
-    ["ont", "port"],
-)
+
+COUNTER_SPECS = {
+    "pon_bytes": (
+        "huawei_ont_pon_bytes",
+        "GPON cumulative octets counter",
+        ["ont", "direction"],
+    ),
+    "pon_packets": (
+        "huawei_ont_pon_packets",
+        "GPON cumulative packets counter",
+        ["ont", "direction", "type"],
+    ),
+    "pon_errors": (
+        "huawei_ont_pon_errors",
+        "GPON cumulative error and drop counters",
+        ["ont", "type"],
+    ),
+    "lan_packets": (
+        "huawei_ont_lan_port_packets",
+        "LAN port cumulative packet counters",
+        ["ont", "port", "direction", "type"],
+    ),
+    "lan_dropped": (
+        "huawei_ont_lan_port_dropped_packets",
+        "LAN port cumulative dropped packets",
+        ["ont", "port"],
+    ),
+}
+
+
+class HardwareCounterCollector:
+    """Expose monotonic ONT hardware counters as true Prometheus Counter families."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._data: dict[str, dict[str, dict[tuple[str, ...], float]]] = {
+            key: {} for key in COUNTER_SPECS
+        }
+
+    def set_group(
+        self, group: str, ont: str, values: dict[tuple[str, ...], float]
+    ) -> None:
+        with self._lock:
+            self._data[group][ont] = dict(values)
+
+    def clear_ont(self, ont: str) -> None:
+        with self._lock:
+            for group_data in self._data.values():
+                group_data.pop(ont, None)
+
+    def describe(self):
+        for name, doc, labels in COUNTER_SPECS.values():
+            yield CounterMetricFamily(name, doc, labels=labels)
+
+    def collect(self):
+        with self._lock:
+            snapshot = {
+                group: {ont: dict(vals) for ont, vals in onts.items()}
+                for group, onts in self._data.items()
+            }
+        for group, (name, doc, labels) in COUNTER_SPECS.items():
+            family = CounterMetricFamily(name, doc, labels=labels)
+            for ont, vals in snapshot[group].items():
+                for label_tuple, val in vals.items():
+                    family.add_metric([ont, *label_tuple], val)
+            yield family
+
+
+counter_collector = HardwareCounterCollector()
+REGISTRY.register(counter_collector)
 
 # WAN interfaces
 g_wan_enabled = Gauge(
@@ -276,12 +322,7 @@ PAGER_PATTERNS = [r"SU_WAP>", r"--+\s*More.*?--+", r"Press 'Q' to break"]
 
 _active_sensors: dict[str, set[tuple[str, ...]]] = {}
 _active_services: dict[str, set[tuple[str, ...]]] = {}
-_active_pon_bytes: dict[str, set[tuple[str, ...]]] = {}
-_active_pon_packets: dict[str, set[tuple[str, ...]]] = {}
-_active_pon_errors: dict[str, set[tuple[str, ...]]] = {}
 _active_lan_info: dict[str, set[tuple[str, ...]]] = {}
-_active_lan_packets: dict[str, set[tuple[str, ...]]] = {}
-_active_lan_dropped: dict[str, set[tuple[str, ...]]] = {}
 _active_wan: dict[str, set[tuple[str, ...]]] = {}
 _active_wifi: dict[str, set[tuple[str, ...]]] = {}
 _active_info: dict[str, tuple[str, ...]] = {}
@@ -357,15 +398,11 @@ def clear_stale_metrics(ont: str) -> None:
     nan = float("nan")
     for gauge in STALE_GAUGES:
         gauge.labels(ont=ont).set(nan)
+    counter_collector.clear_ont(ont)
     for gauge, registry_map in (
         (g_board_temp, _active_sensors),
         (g_service_enabled, _active_services),
-        (g_pon_bytes, _active_pon_bytes),
-        (g_pon_packets, _active_pon_packets),
-        (g_pon_errors, _active_pon_errors),
         (g_lan_port_info, _active_lan_info),
-        (g_lan_packets, _active_lan_packets),
-        (g_lan_dropped, _active_lan_dropped),
         (g_wan_enabled, _active_wan),
         (g_wifi_radio_enabled, _active_wifi),
     ):
@@ -515,9 +552,9 @@ def parse_pon_statistics(ont: str, out: str) -> None:
         elif key in PON_ERROR_KEYS:
             error_vals[PON_ERROR_KEYS[key]] = val
 
-    _sync_dynamic_labels(g_pon_bytes, _active_pon_bytes, ont, byte_vals)
-    _sync_dynamic_labels(g_pon_packets, _active_pon_packets, ont, packet_vals)
-    _sync_dynamic_labels(g_pon_errors, _active_pon_errors, ont, error_vals)
+    counter_collector.set_group("pon_bytes", ont, byte_vals)
+    counter_collector.set_group("pon_packets", ont, packet_vals)
+    counter_collector.set_group("pon_errors", ont, error_vals)
 
 
 def parse_device_info(ont: str, out: str) -> None:
@@ -577,8 +614,8 @@ def collect_lan_port_stats(
             elif key == "Dropped packets":
                 dropped_vals[(port_name,)] = val
 
-    _sync_dynamic_labels(g_lan_packets, _active_lan_packets, ont, packet_vals)
-    _sync_dynamic_labels(g_lan_dropped, _active_lan_dropped, ont, dropped_vals)
+    counter_collector.set_group("lan_packets", ont, packet_vals)
+    counter_collector.set_group("lan_dropped", ont, dropped_vals)
 
 
 def parse_wan_info(ont: str, out: str) -> None:

@@ -92,7 +92,7 @@ groups:
           description: "ONU registration status on {{ $labels.ont }} is not O5."
 
       - alert: HuaweiOntPonBipErrors
-        expr: increase(huawei_ont_pon_errors{type="bip"}[15m]) > 0
+        expr: increase(huawei_ont_pon_errors_total{type="bip"}[15m]) > 0
         for: 5m
         labels:
           severity: warning

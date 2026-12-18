@@ -159,14 +159,14 @@ For Grafana, import [grafana/huawei-ont-dashboard.json](grafana/huawei-ont-dashb
 | `huawei_ont_ssh_auth_mode` | Gauge | `ont` | ONT SSH authentication mode (`0` = password, `1` = password-publickey) |
 | `huawei_ont_onu_online` | Gauge | `ont` | `1` if ONT GPON registration status is `O5`, `0` otherwise |
 | `huawei_ont_onu_info` | Gauge | `ont`, `onuid`, `reg_status`, `xpon_module` | ONT GPON registration details (value `1`) |
-| `huawei_ont_pon_bytes` | Gauge | `ont`, `direction` | GPON cumulative octets counter (`rx`, `tx`) |
-| `huawei_ont_pon_packets` | Gauge | `ont`, `direction`, `type` | GPON cumulative packets (`total`, `unicast`, `multicast`, `broadcast`) |
-| `huawei_ont_pon_errors` | Gauge | `ont`, `type` | GPON cumulative errors/drops (`dropped`, `bip`, `ploam_wrong`, `ploam_drop`, `undersize`, `omci_overflow`) |
+| `huawei_ont_pon_bytes_total` | Counter | `ont`, `direction` | GPON cumulative octets counter (`rx`, `tx`) |
+| `huawei_ont_pon_packets_total` | Counter | `ont`, `direction`, `type` | GPON cumulative packets (`total`, `unicast`, `multicast`, `broadcast`) |
+| `huawei_ont_pon_errors_total` | Counter | `ont`, `type` | GPON cumulative errors/drops (`dropped`, `bip`, `ploam_wrong`, `ploam_drop`, `undersize`, `omci_overflow`) |
 | `huawei_ont_uptime_seconds` | Gauge | `ont` | ONT uptime in seconds |
 | `huawei_ont_device_info` | Gauge | `ont`, `manufacturer`, `model` | ONT manufacturer and model metadata (value `1`) |
 | `huawei_ont_lan_port_info` | Gauge | `ont`, `port`, `mode` | LAN port work mode metadata (value `1`) |
-| `huawei_ont_lan_port_packets` | Gauge | `ont`, `port`, `direction`, `type` | LAN port cumulative packets (`unicast`, `multicast`, `broadcast`) |
-| `huawei_ont_lan_port_dropped_packets` | Gauge | `ont`, `port` | LAN port cumulative dropped packets |
+| `huawei_ont_lan_port_packets_total` | Counter | `ont`, `port`, `direction`, `type` | LAN port cumulative packets (`unicast`, `multicast`, `broadcast`) |
+| `huawei_ont_lan_port_dropped_packets_total` | Counter | `ont`, `port` | LAN port cumulative dropped packets |
 | `huawei_ont_wan_enabled` | Gauge | `ont`, `index`, `name`, `service_type`, `protocol`, `acquisition_mode` | WAN interface enabled state (`1` = Enable, `0` = Disable) |
 | `huawei_ont_cwmp_acs_connected` | Gauge | `ont` | TR-069 CWMP ACS connection status (`AcsConStatus`) |
 | `huawei_ont_cwmp_inform_status` | Gauge | `ont` | TR-069 CWMP inform status (`InformStatus`) |
