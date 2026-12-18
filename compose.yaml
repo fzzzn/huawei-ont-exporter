@@ -1,9 +1,17 @@
 services:
   ont-exporter:
+    image: ghcr.io/fzzzn/huawei-ont-exporter:latest
     build: .
     container_name: ont-exporter
     restart: unless-stopped
     ports:
-      - "9105:9105"
+      - "127.0.0.1:9105:9105"
     env_file:
       - .env
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

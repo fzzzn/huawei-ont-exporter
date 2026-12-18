@@ -4,10 +4,11 @@
 .env
 .env.*
 grafana
+prometheus
+tests
 README.md
 compose.yaml
 __pycache__
 *.py[cod]
 .venv
 venv
-ont
