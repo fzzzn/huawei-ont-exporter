@@ -1,4 +1,4 @@
-FROM alpine:3.24 AS builder
+FROM alpine:3.25 AS builder
 
 RUN apk add --no-cache python3 py3-pip
 
@@ -6,7 +6,7 @@ WORKDIR /build
 COPY requirements.txt .
 RUN pip install --no-cache-dir --no-compile --break-system-packages --target=/opt/deps -r requirements.txt
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk add --no-cache python3 openssh-client \
     && adduser -D -H -u 10001 -h /tmp exporter
